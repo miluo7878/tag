@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DUO CHASE · 2D 双人抓人</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2326b47a'/%3E%3Crect x='8' y='8' width='16' height='16' rx='4' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <div class="brand">DUO<span>CHASE</span><small>2D 双人抓人</small></div>
+      <p class="sub">一个人逃，一个人追。输入相同房间码即可联机。</p>
+
+      <div class="row">
+        <label class="field">
+          <span>昵称</span>
+          <input id="name-input" maxlength="12" placeholder="玩家" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>房间码（留空创建新房间）</span>
+          <input id="code-input" maxlength="6" placeholder="例如 K7Q2M9" autocomplete="off" spellcheck="false" />
+        </label>
+      </div>
+
+      <div class="skin-editor">
+        <div class="skin-preview">
+          <canvas id="skin-preview"></canvas>
+          <span>方块外观</span>
+        </div>
+        <div class="skin-controls">
+          <div class="ctl">
+            <label>颜色</label>
+            <div id="color-row" class="swatches"></div>
+          </div>
+          <div class="ctl">
+            <label>图标</label>
+            <div id="icon-row" class="icons"></div>
+          </div>
+          <div class="ctl">
+            <label>纹样</label>
+            <div id="pattern-row" class="patterns"></div>
+          </div>
+        </div>
+      </div>
+
+      <button id="join-btn" class="primary">进入房间</button>
+      <div class="hint" id="menu-hint">第一个进入者成为逃跑方，第二人成为抓捕方。抓捕方速度更快，但必须停步蓄力才能抓人。</div>
+      <div class="legend">
+        <span><i class="dot mud"></i>泥沼减速</span>
+        <span><i class="dot belt"></i>传送带</span>
+        <span><i class="dot pull"></i>引力拉扯</span>
+        <span><i class="dot portal"></i>传送门</span>
+      </div>
+      <div class="rules">WASD 移动 · Space 闪避 · Q 技能 · J / 左键 爪击（鼠标瞄准）· E 道具</div>
+      <div class="rules">直接部署到 GitHub Pages 也能玩：没有房间服务器时自动切换 P2P 直连。</div>
+      <button id="sound-btn" class="ghost sound-btn">声音：开</button>
+    </div>
+  </div>
+
+  <div id="waiting" class="overlay hidden">
+    <div class="panel narrow center">
+      <h2>等待对手加入</h2>
+      <p class="sub">把房间码发给朋友，输入相同房间码即可连接</p>
+      <div class="code-big" id="wait-code">------</div>
+      <div class="row center-row">
+        <button id="copy-btn" class="ghost">复制邀请链接</button>
+        <button id="leave-wait" class="ghost">离开</button>
+      </div>
+      <p class="hint" id="wait-hint">对手进入后自动开始。</p>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="badge runner" id="role-badge">逃跑方 · 跑者</div>
+      <div class="scoreboard">
+        <span class="sb">抓捕 <b id="score-hunter">0</b> / 3</span>
+        <span class="timer" id="timer">1:15</span>
+      </div>
+      <div class="room-chip">
+        <span>房间</span><b id="room-code-mini">------</b><span id="ping">-- ms</span>
+      </div>
+    </div>
+
+    <canvas id="minimap" width="160" height="160"></canvas>
+
+    <div class="item-slot" id="item-slot">
+      <div class="glyph" id="item-glyph">·</div>
+      <div class="meta">
+        <b id="item-name">没有道具</b>
+        <span id="item-desc">走近发光方块自动拾取</span>
+      </div>
+      <div class="key">E</div>
+    </div>
+
+    <div class="skills">
+      <div class="skill" id="skill-j">
+        <div class="k">J</div>
+        <div class="label">抓取</div>
+        <div class="cd" id="skill-j-cd"></div>
+      </div>
+      <div class="skill" id="skill-q">
+        <div class="k">Q</div>
+        <div class="label" id="skill-q-label">技能</div>
+        <div class="cd" id="skill-q-cd"></div>
+      </div>
+      <div class="skill" id="skill-space">
+        <div class="k">Space</div>
+        <div class="label">闪避</div>
+        <div class="cd" id="skill-space-cd"></div>
+      </div>
+    </div>
+
+    <div class="hint-bar" id="hint-bar">WASD 移动 · J 爪击 · Space 闪避 · Q 技能 · E 道具</div>
+    <div class="toast hidden" id="toast"></div>
+  </div>
+
+  <div id="result" class="overlay hidden">
+    <div class="panel narrow center">
+      <h2 id="result-title">本局结束</h2>
+      <p class="sub" id="result-sub"></p>
+      <div class="row center-row">
+        <button id="rematch-btn" class="primary">再来一局（交换角色）</button>
+        <button id="leave-result" class="ghost">离开房间</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+
+  <script src="./js/vendor/peerjs.min.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

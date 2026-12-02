@@ -1,0 +1,14 @@
+{
+  "name": "duo-chase-2d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "2D 双人抓人游戏：程序化拉扯地形、技能、道具、闪避、房间码联机",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
